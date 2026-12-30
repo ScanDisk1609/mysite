@@ -1,0 +1,123 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}Админка — Клиенты{% endblock %}
+{% block content %}
+<div class="admin-tabs">
+  <a href="{{ url_for('admin_products') }}">Товары</a>
+  <a href="{{ url_for('admin_categories') }}">Каталоги</a>
+  <a href="{{ url_for('admin_orders') }}">Заказы</a>
+  <a href="{{ url_for('admin_customers') }}" class="active">Клиенты</a>
+  <a href="{{ url_for('admin_discounts') }}">Скидки</a>
+  <a href="{{ url_for('admin_about') }}">О компании</a>
+  <a href="{{ url_for('admin_contacts') }}">Контакты</a>
+</div>
+
+<h1>Клиенты</h1>
+
+<div class="admin-form compact" style="margin-bottom: 18px;">
+  <form method="post">
+    <div class="cat-form-row">
+      <label>Логин *
+        <input type="text" name="login" id="new-cust-login" required placeholder="ivanov или mail@example.ru">
+      </label>
+      <label>Почта <span id="email-req-mark" style="color:#d93025;">*</span>
+        <input type="text" name="email" id="new-cust-email" placeholder="mail@example.ru">
+      </label>
+    </div>
+    <div class="cat-form-row" style="margin-top: 12px;">
+      <label>Имя
+        <input type="text" name="name" placeholder="Иван Иванов">
+      </label>
+      <label>Пароль *
+        <input type="password" name="password" required style="width: 100%; padding: 9px 12px; border: 1px solid #d0d0d0; border-radius: 6px; font-size: 14px; background: #fff;">
+      </label>
+      <button type="submit" class="btn-orange">Добавить</button>
+    </div>
+    <p class="empty-note" style="padding: 8px 0 0; font-size: 13px;">
+      Если в логине нет символа «@», поле «Почта» обязательно для заполнения.
+    </p>
+  </form>
+</div>
+
+<script>
+  (function() {
+    var loginInput = document.getElementById('new-cust-login');
+    var emailInput = document.getElementById('new-cust-email');
+    var reqMark = document.getElementById('email-req-mark');
+    function syncEmailReq() {
+      var hasAt = (loginInput.value || '').indexOf('@') !== -1;
+      emailInput.required = !hasAt;
+      reqMark.style.display = hasAt ? 'none' : 'inline';
+    }
+    if (loginInput && emailInput) {
+      loginInput.addEventListener('input', syncEmailReq);
+      syncEmailReq();
+    }
+  })();
+</script>
+
+<form class="orders-filter" method="get" action="{{ url_for('admin_customers') }}">
+  <label style="flex: 1; min-width: 240px;">Поиск по логину, почте или имени
+    <input type="text" name="q" value="{{ q or '' }}" placeholder="Введите логин, email или имя...">
+  </label>
+  <button type="submit" class="btn-orange" style="padding: 8px 18px; font-size: 14px;">Найти</button>
+  {% if q %}
+    <a class="btn-cancel" href="{{ url_for('admin_customers') }}" style="padding: 7px 14px; font-size: 14px;">Сбросить</a>
+  {% endif %}
+</form>
+
+{% if rows %}
+  <table class="admin-table">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Логин</th>
+        <th>Почта</th>
+        <th>Имя</th>
+        <th>Скидка</th>
+        <th>Заказы</th>
+        <th>Статус</th>
+        <th>Действия</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for c in rows %}
+        <tr>
+          <td>{{ c.id }}</td>
+          <td><strong>{{ c.login }}</strong></td>
+          <td>{{ c.email or '—' }}</td>
+          <td>{{ c.name or '—' }}</td>
+          <td>
+            {% if c.disc_name %}
+              {{ c.disc_name }} ({{ fmt_price(c.disc_percent) }}%)
+            {% else %}
+              —
+            {% endif %}
+          </td>
+          <td>{{ c.n_orders }}</td>
+          <td>
+            {% if c.is_blocked %}
+              <span class="status-blocked">Заблокирован</span>
+            {% else %}
+              <span class="status-active">Активен</span>
+            {% endif %}
+          </td>
+          <td class="cell-actions">
+            <a class="btn-edit" href="{{ url_for('admin_customer_edit', cid=c.id) }}">Изменить</a>
+            <form method="post" action="{{ url_for('admin_customer_toggle', cid=c.id) }}">
+              <button type="submit" class="btn-cancel" style="padding: 5px 10px; font-size: 13px; background: #fff; cursor: pointer;">
+                {% if c.is_blocked %}Разблокировать{% else %}Заблокировать{% endif %}
+              </button>
+            </form>
+            <form method="post" action="{{ url_for('admin_customer_delete', cid=c.id) }}"
+                  onsubmit="return confirm('Удалить клиента и все его заказы?');">
+              <button type="submit" class="btn-delete">Удалить</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% else %}
+  <p class="empty-note">{% if q %}По запросу «{{ q }}» покупатели не найдены.{% else %}Покупателей пока нет.{% endif %}</p>
+{% endif %}
+{% endblock %}

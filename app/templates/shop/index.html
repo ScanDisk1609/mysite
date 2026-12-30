@@ -1,0 +1,305 @@
+{% extends 'base.html' %}
+{% block title %}Каталог — Мини-магазин{% endblock %}
+{% block content %}
+<div class="crumbs">
+  {% for c in crumbs %}
+    {% if not loop.first %} / {% endif %}
+    {% if c.id == cat_id %}
+      <strong>{{ c.name }}</strong>
+    {% else %}
+      <a href="{{ url_for('index', cat=c.id, view=view, per_page=per_page) }}">{{ c.name }}</a>
+    {% endif %}
+  {% endfor %}
+</div>
+
+<h1>
+  {% if q %}
+    Поиск: «{{ q }}» ({{ total_str }})
+  {% elif cat_id %}
+    {{ crumbs[-1].name }} ({{ total_str }})
+  {% else %}
+    Все товары ({{ total_str }})
+  {% endif %}
+</h1>
+
+{% macro render_tree(nodes) %}
+  <ul>
+    {% for node in nodes %}
+      {% set cid = node.cat.id %}
+      {% set has_kids = node.children|length > 0 %}
+      <li>
+        {% if has_kids %}
+          <details {% if cid in open_ids %}open{% endif %}>
+            <summary class="tree-item">
+              <span class="tree-arrow">&#9656;</span>
+              <a class="tree-link {% if cid == cat_id %}active{% endif %}"
+                 href="{{ url_for('index', cat=cid, view=view, per_page=per_page) }}">{{ node.cat.name }}</a>
+              <span class="tree-count">{{ totals[cid] }}</span>
+            </summary>
+            <div class="tree-children">
+              {{ render_tree(node.children) }}
+            </div>
+          </details>
+        {% else %}
+          <div class="tree-item">
+            <span class="tree-arrow empty">&#9656;</span>
+            <a class="tree-link {% if cid == cat_id %}active{% endif %}"
+               href="{{ url_for('index', cat=cid, view=view, per_page=per_page) }}">{{ node.cat.name }}</a>
+            <span class="tree-count">{{ totals[cid] }}</span>
+          </div>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+{% endmacro %}
+
+<div class="catalog-layout">
+  <aside class="sidebar">
+    <div class="sidebar-title">Каталог</div>
+    <a class="tree-link all-link {% if not cat_id %}active{% endif %}"
+       href="{{ url_for('index', view=view, per_page=per_page) }}">Все товары</a>
+    {{ render_tree(tree_nodes) }}
+  </aside>
+
+  <div class="catalog-main">
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px;">
+      <div class="view-toggle" style="margin-bottom: 0;">
+        <a class="vt-btn {% if view == 'tile' %}active{% endif %}" href="{{ tile_url }}">Плитка</a>
+        <a class="vt-btn {% if view == 'list' %}active{% endif %}" href="{{ list_url }}">Список</a>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-left: auto;">
+        <span style="font-size: 13px; color: #666;">Показывать по:</span>
+        {% for opt in allowed_per_page %}
+          <a class="vt-btn {% if per_page == opt %}active{% endif %}"
+             href="{{ per_page_urls[opt] }}"
+             style="padding: 5px 10px;">{{ opt }}</a>
+        {% endfor %}
+      </div>
+    </div>
+
+    {% if products %}
+      <div id="catalog-grid" class="product-grid {% if view == 'list' %}list{% endif %}">
+        {% for p in products %}
+          {% set qty = cart_items.get(p.id|string, 0) %}
+          <div class="product-card">
+            <a href="{{ url_for('product', pid=p.id) }}" class="card-img" style="text-decoration: none;">
+              {% if p.img %}
+                <img src="{{ url_for('uploads', filename=p.img) }}" alt="{{ p.name }}">
+              {% else %}
+                <div class="no-img">Нет фото</div>
+              {% endif %}
+            </a>
+
+            <a href="{{ url_for('product', pid=p.id) }}" class="card-name" style="color: #252525; text-decoration: none;">
+              {{ p.name }}
+            </a>
+
+            <div class="card-price">{{ fmt_price(p.price) }} ₽</div>
+
+            {% if not is_admin %}
+              <div class="cart-widget"
+                   data-pid="{{ p.id }}"
+                   data-update-url="{{ url_for('cart_update', pid=p.id) }}"
+                   style="margin-top: auto; min-height: 36px; display: flex; align-items: center;">
+                {% if customer_name %}
+                  <button type="button"
+                          class="btn-orange js-cart-add"
+                          data-url="{{ url_for('cart_add', pid=p.id) }}"
+                          style="width: 100%; height: 36px; padding: 0 12px; font-size: 13px; {% if qty > 0 %}display:none;{% endif %}">
+                    В корзину
+                  </button>
+
+                  <div class="js-cart-active"
+                       style="width: 100%; height: 36px; gap: 6px; align-items: center; {% if qty > 0 %}display:flex;{% else %}display:none;{% endif %}">
+                    <a href="{{ url_for('cart') }}"
+                       class="btn-orange"
+                       style="flex: 1; height: 36px; line-height: 36px; padding: 0 8px; font-size: 12px; text-align: center; white-space: nowrap; text-decoration: none;">
+                      Перейти к оформлению
+                    </a>
+                    <div style="display: inline-flex; align-items: center; height: 36px; border: 1px solid #d0d0d0; border-radius: 8px; background: #fff; overflow: hidden; flex-shrink: 0;">
+                      <button type="button" class="js-cart-step" data-delta="-1"
+                              style="border: none; background: #f5f5f5; width: 28px; height: 34px; cursor: pointer; font-weight: bold; font-size: 15px;">−</button>
+                      <span class="js-cart-qty" style="padding: 0 8px; font-size: 13px; font-weight: 600; min-width: 24px; text-align: center;">{{ qty }}</span>
+                      <button type="button" class="js-cart-step" data-delta="1"
+                              style="border: none; background: #f5f5f5; width: 28px; height: 34px; cursor: pointer; font-weight: bold; font-size: 15px;">+</button>
+                    </div>
+                  </div>
+                {% else %}
+                  <a href="{{ url_for('cart_add', pid=p.id) }}"
+                     class="btn-orange"
+                     style="display: block; width: 100%; height: 36px; line-height: 36px; padding: 0 12px; font-size: 13px; text-align: center; text-decoration: none;">
+                    В корзину
+                  </a>
+                {% endif %}
+              </div>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-top: 22px;">
+        <!-- Слева: пагинация по страницам -->
+        <div style="display: flex; align-items: center; gap: 5px; flex-wrap: wrap;">
+          {% if total_pages > 1 %}
+            {% if prev_page_url %}
+              <a class="vt-btn" href="{{ prev_page_url }}" style="padding: 5px 10px;" title="Предыдущая страница">&larr;</a>
+            {% endif %}
+            {% for item in page_items %}
+              {% if item.num is none %}
+                <span style="padding: 4px 6px; color: #888; font-size: 13px;">…</span>
+              {% else %}
+                <a class="vt-btn {% if item.num == page %}active{% endif %}"
+                   href="{{ item.url }}"
+                   style="padding: 5px 10px;">{{ item.num }}</a>
+              {% endif %}
+            {% endfor %}
+            {% if next_page_url %}
+              <a class="vt-btn" href="{{ next_page_url }}" style="padding: 5px 10px;" title="Следующая страница">&rarr;</a>
+            {% endif %}
+          {% else %}
+            <span style="font-size: 13px; color: #777;">Страница 1 из 1</span>
+          {% endif %}
+        </div>
+
+        <!-- По центру: кнопка «Ещё отобразить» -->
+        <div style="text-align: center;">
+          {% if has_more %}
+            <button type="button"
+                    id="btn-load-more"
+                    class="btn-orange"
+                    data-api-url="{{ url_for('products_more') }}"
+                    data-q="{{ q }}"
+                    data-cat="{{ cat_id or '' }}"
+                    data-loaded="{{ loaded_offset }}"
+                    data-step="{{ per_page }}"
+                    style="padding: 9px 22px; font-size: 14px;">
+              Ещё отобразить (+{{ per_page }})
+            </button>
+          {% endif %}
+        </div>
+
+        <!-- Справа: выбор количества отображаемых товаров -->
+        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+          <span style="font-size: 13px; color: #666;">По:</span>
+          {% for opt in allowed_per_page %}
+            <a class="vt-btn {% if per_page == opt %}active{% endif %}"
+               href="{{ per_page_urls[opt] }}"
+               style="padding: 5px 9px;">{{ opt }}</a>
+          {% endfor %}
+        </div>
+      </div>
+    {% else %}
+      <p class="empty-note">{{ empty_text }}</p>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+  (function() {
+    var loadBtn = document.getElementById('btn-load-more');
+    var grid = document.getElementById('catalog-grid');
+    if (!loadBtn || !grid) return;
+
+    function escHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function buildCardHtml(item, isAdmin, isCustomer) {
+      var imgHtml = item.img_url
+        ? '<img src="' + escHtml(item.img_url) + '" alt="' + escHtml(item.name) + '">'
+        : '<div class="no-img">Нет фото</div>';
+
+      var actionHtml = '';
+      if (!isAdmin) {
+        if (isCustomer) {
+          var addDisplay = item.qty > 0 ? 'display:none;' : '';
+          var actDisplay = item.qty > 0 ? 'display:flex;' : 'display:none;';
+          actionHtml =
+            '<div class="cart-widget" data-pid="' + item.id + '" data-update-url="' + escHtml(item.update_url) + '" style="margin-top: auto; min-height: 36px; display: flex; align-items: center;">' +
+              '<button type="button" class="btn-orange js-cart-add" data-url="' + escHtml(item.add_url) + '" style="width: 100%; height: 36px; padding: 0 12px; font-size: 13px; ' + addDisplay + '">В корзину</button>' +
+              '<div class="js-cart-active" style="width: 100%; height: 36px; gap: 6px; align-items: center; ' + actDisplay + '">' +
+                '<a href="' + escHtml(item.cart_url) + '" class="btn-orange" style="flex: 1; height: 36px; line-height: 36px; padding: 0 8px; font-size: 12px; text-align: center; white-space: nowrap; text-decoration: none;">Перейти к оформлению</a>' +
+                '<div style="display: inline-flex; align-items: center; height: 36px; border: 1px solid #d0d0d0; border-radius: 8px; background: #fff; overflow: hidden; flex-shrink: 0;">' +
+                  '<button type="button" class="js-cart-step" data-delta="-1" style="border: none; background: #f5f5f5; width: 28px; height: 34px; cursor: pointer; font-weight: bold; font-size: 15px;">−</button>' +
+                  '<span class="js-cart-qty" style="padding: 0 8px; font-size: 13px; font-weight: 600; min-width: 24px; text-align: center;">' + item.qty + '</span>' +
+                  '<button type="button" class="js-cart-step" data-delta="1" style="border: none; background: #f5f5f5; width: 28px; height: 34px; cursor: pointer; font-weight: bold; font-size: 15px;">+</button>' +
+                '</div>' +
+              '</div>' +
+            '</div>';
+        } else {
+          actionHtml =
+            '<div class="cart-widget" data-pid="' + item.id + '" style="margin-top: auto; min-height: 36px; display: flex; align-items: center;">' +
+              '<a href="' + escHtml(item.add_url) + '" class="btn-orange" style="display: block; width: 100%; height: 36px; line-height: 36px; padding: 0 12px; font-size: 13px; text-align: center; text-decoration: none;">В корзину</a>' +
+            '</div>';
+        }
+      }
+
+      return (
+        '<div class="product-card">' +
+          '<a href="' + escHtml(item.product_url) + '" class="card-img" style="text-decoration: none;">' + imgHtml + '</a>' +
+          '<a href="' + escHtml(item.product_url) + '" class="card-name" style="color: #252525; text-decoration: none;">' + escHtml(item.name) + '</a>' +
+          '<div class="card-price">' + escHtml(item.price_str) + ' ₽</div>' +
+          actionHtml +
+        '</div>'
+      );
+    }
+
+    loadBtn.addEventListener('click', function(e) {
+      e.preventDefault();
+      if (loadBtn.disabled) return;
+
+      var scrollX = window.scrollX || window.pageXOffset;
+      var scrollY = window.scrollY || window.pageYOffset;
+
+      var apiUrl = loadBtn.getAttribute('data-api-url');
+      var q = loadBtn.getAttribute('data-q') || '';
+      var cat = loadBtn.getAttribute('data-cat') || '';
+      var loaded = parseInt(loadBtn.getAttribute('data-loaded') || '0', 10);
+      var step = parseInt(loadBtn.getAttribute('data-step') || '12', 10);
+
+      var params = new URLSearchParams();
+      params.append('offset', String(loaded));
+      params.append('limit', String(step));
+      if (q) params.append('q', q);
+      if (cat) params.append('cat', cat);
+
+      loadBtn.disabled = true;
+      var origText = loadBtn.textContent;
+      loadBtn.textContent = 'Загрузка...';
+
+      fetch(apiUrl + '?' + params.toString(), {
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+      })
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (!data || !data.ok) return;
+        var htmlChunk = '';
+        for (var i = 0; i < data.items.length; i++) {
+          htmlChunk += buildCardHtml(data.items[i], data.is_admin, data.is_customer);
+        }
+        grid.insertAdjacentHTML('beforeend', htmlChunk);
+
+        loadBtn.setAttribute('data-loaded', String(data.loaded));
+
+        if (data.has_more) {
+          loadBtn.disabled = false;
+          loadBtn.textContent = origText;
+        } else {
+          loadBtn.style.display = 'none';
+        }
+
+        window.scrollTo(scrollX, scrollY);
+      })
+      .catch(function() {
+        loadBtn.disabled = false;
+        loadBtn.textContent = origText;
+      });
+    });
+  })();
+</script>
+{% endblock %}

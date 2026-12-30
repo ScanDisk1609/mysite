@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="admin-tabs">
+  <a href="{{ url_for('admin_products') }}" class="{% if tab == 'products' %}active{% endif %}">Товары</a>
+  <a href="{{ url_for('admin_categories') }}" class="{% if tab == 'categories' %}active{% endif %}">Каталоги</a>
+  <a href="{{ url_for('admin_orders') }}" class="{% if tab == 'orders' %}active{% endif %}">Заказы</a>
+  <a href="{{ url_for('admin_customers') }}" class="{% if tab == 'customers' %}active{% endif %}">Клиенты</a>
+  <a href="{{ url_for('admin_discounts') }}" class="{% if tab == 'discounts' %}active{% endif %}">Скидки</a>
+  <a href="{{ url_for('admin_about') }}" class="{% if tab == 'about' %}active{% endif %}">О компании</a>
+  <a href="{{ url_for('admin_contacts') }}" class="{% if tab == 'contacts' %}active{% endif %}">Контакты</a>
+</div>
+{% block admin_content %}{% endblock %}
+{% endblock %}

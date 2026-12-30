@@ -1,0 +1,90 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}Админка — {% if p %}Редактирование товара{% else %}Новый товар{% endif %}{% endblock %}
+{% block content %}
+<div class="admin-tabs">
+  <a href="{{ url_for('admin_products') }}" class="active">Товары</a>
+  <a href="{{ url_for('admin_categories') }}">Каталоги</a>
+  <a href="{{ url_for('admin_orders') }}">Заказы</a>
+  <a href="{{ url_for('admin_customers') }}">Клиенты</a>
+  <a href="{{ url_for('admin_discounts') }}">Скидки</a>
+  <a href="{{ url_for('admin_about') }}">О компании</a>
+  <a href="{{ url_for('admin_contacts') }}">Контакты</a>
+</div>
+
+<h1>{% if p %}Редактирование товара #{{ p.id }}{% else %}Новый товар{% endif %}</h1>
+
+<div class="admin-form">
+  <form method="post" enctype="multipart/form-data" id="product-form">
+    <label>Название товара *
+      <input type="text" name="name" value="{{ p.name if p else '' }}" required>
+    </label>
+
+    <label>Цена (₽) *
+      <input type="text" name="price" value="{{ fmt_price(p.price) if p else '' }}" required placeholder="1 200,50">
+    </label>
+
+    <label>Каталог
+      <select name="category_id">
+        <option value="">Без каталога</option>
+        {% for cid, cname in cats %}
+          <option value="{{ cid }}" {% if p and p.category_id == cid %}selected{% endif %}>{{ cname }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label>Описание товара
+      <div class="editor-toolbar" style="margin-top: 4px;">
+        <button type="button" onclick="fmtCmd('bold')"><b>Ж</b></button>
+        <button type="button" onclick="fmtCmd('italic')"><i>К</i></button>
+        <button type="button" onclick="fmtCmd('underline')"><u>Ч</u></button>
+        <span class="tb-sep"></span>
+        <button type="button" onclick="fmtCmd('formatBlock', 'h3')">Заголовок</button>
+        <button type="button" onclick="fmtCmd('insertUnorderedList')">Список</button>
+        <button type="button" onclick="fmtCmd('insertOrderedList')">Нумерованный</button>
+      </div>
+      <div id="desc-editor" class="editor-area" contenteditable="true">{{ description | safe }}</div>
+      <textarea name="description" id="desc-hidden" style="display:none;">{{ description or '' }}</textarea>
+    </label>
+
+    <label>Главное фото
+      <input type="file" name="main_photo" accept="image/*">
+    </label>
+
+    <label>Дополнительные фото (можно выбрать несколько)
+      <input type="file" name="photos" accept="image/*" multiple>
+    </label>
+
+    <div class="form-actions">
+      <button type="submit" class="btn-orange">Сохранить</button>
+      <a class="btn-cancel" href="{{ url_for('admin_products') }}">Назад к списку</a>
+    </div>
+  </form>
+
+  {% if images %}
+    <div style="margin-top: 22px; padding-top: 16px; border-top: 1px solid #eee;">
+      <div style="font-size: 14px; font-weight: 600; margin-bottom: 8px;">Загруженные фотографии</div>
+      <div class="gallery-admin">
+        {% for img in images %}
+          <div class="gallery-admin-item">
+            {% if img.is_main %}<span class="main-badge">Главное</span>{% endif %}
+            <img src="{{ url_for('uploads', filename=img.filename) }}" alt="">
+            <form method="post" action="{{ url_for('admin_image_delete', iid=img.id) }}" style="margin-top: 6px;">
+              <button type="submit" class="btn-delete small">Удалить</button>
+            </form>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+</div>
+
+<script>
+  function fmtCmd(cmd, val) {
+    document.execCommand(cmd, false, val || null);
+    document.getElementById('desc-editor').focus();
+  }
+  document.getElementById('product-form').addEventListener('submit', function() {
+    document.getElementById('desc-hidden').value = document.getElementById('desc-editor').innerHTML;
+  });
+</script>
+{% endblock %}

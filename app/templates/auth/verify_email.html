@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}Подтверждение почты{% endblock %}
+{% block content %}
+<div class="login-box">
+  <h1>Подтверждение почты</h1>
+  <p style="font-size: 14px; color: #555; margin-bottom: 12px;">
+    Мы отправили 6-значный код на <strong>{{ email }}</strong>. Введите его ниже:
+  </p>
+  <form method="post">
+    <label>Код из письма
+      <input type="text" name="code" required maxlength="6" pattern="\d{6}"
+             placeholder="123456" autocomplete="one-time-code"
+             style="letter-spacing: 4px; font-size: 18px; text-align: center;">
+    </label>
+    <button type="submit" class="btn-orange">Подтвердить и войти</button>
+  </form>
+
+  <form method="post" action="{{ url_for('resend_code') }}" style="margin-top: 12px; text-align: center;">
+    <button type="submit" style="background: none; border: none; color: #005bff; cursor: pointer; font-size: 14px;">
+      Отправить код повторно
+    </button>
+  </form>
+</div>
+{% endblock %}

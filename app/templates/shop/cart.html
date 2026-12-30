@@ -1,0 +1,193 @@
+{% extends 'base.html' %}
+{% block title %}Корзина{% endblock %}
+{% block content %}
+<h1>Корзина</h1>
+
+<div id="cartContent" style="display: {{ 'block' if items else 'none' }};">
+  <table class="admin-table">
+    <thead>
+      <tr>
+        <th style="width: 76px;">Фото</th>
+        <th>Товар</th>
+        <th>Цена</th>
+        <th>Кол-во</th>
+        <th>Сумма</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody id="cartBody">
+      {% for it in items %}
+      <tr class="js-cart-row"
+          data-pid="{{ it.p.id }}"
+          data-update-url="{{ url_for('cart_update', pid=it.p.id) }}"
+          data-remove-url="{{ url_for('cart_remove', pid=it.p.id) }}">
+        <td class="cell-img">
+          {% if it.p.img %}
+            <img src="{{ url_for('uploads', filename=it.p.img) }}" alt="{{ it.p.name }}">
+          {% else %}
+            <div class="no-img small">Нет</div>
+          {% endif %}
+        </td>
+        <td>
+          <a href="{{ url_for('product', pid=it.p.id) }}">{{ it.p.name }}</a>
+        </td>
+        <td style="white-space: nowrap;">{{ fmt_price(it.p.price) }} ₽</td>
+        <td>
+          <div style="display: inline-flex; align-items: center; border: 1px solid #d0d0d0; border-radius: 6px; background: #fff; overflow: hidden;">
+            <button type="button" class="js-row-step" data-delta="-1" title="Уменьшить"
+                    style="border: none; background: #f5f5f5; padding: 6px 10px; cursor: pointer; font-weight: bold; font-size: 14px;">−</button>
+            <input type="number" class="js-row-qty" value="{{ it.qty }}" min="1"
+                   style="width: 52px; border: none; text-align: center; font-size: 14px; font-weight: 600; outline: none; padding: 5px 2px;">
+            <button type="button" class="js-row-step" data-delta="1" title="Увеличить"
+                    style="border: none; background: #f5f5f5; padding: 6px 10px; cursor: pointer; font-weight: bold; font-size: 14px;">+</button>
+          </div>
+        </td>
+        <td style="white-space: nowrap;">
+          <strong class="js-row-sum">{{ fmt_price(it.sum) }} ₽</strong>
+        </td>
+        <td class="cell-actions">
+          <a href="{{ url_for('cart_remove', pid=it.p.id) }}" class="btn-delete small js-row-remove" style="text-decoration: none; display: inline-block;">Удалить</a>
+        </td>
+      </tr>
+      {% endfor %}
+
+      {% if disc_percent %}
+      <tr class="order-sum-row">
+        <td colspan="4" style="text-align: right;">Сумма без скидки:</td>
+        <td colspan="2" id="cartSubtotal">{{ fmt_price(subtotal) }} ₽</td>
+      </tr>
+      <tr class="order-sum-row" style="color: #1e7a3c;">
+        <td colspan="4" style="text-align: right;">Скидка {{ '%g'|format(disc_percent) }}%:</td>
+        <td colspan="2" id="cartDiscAmount">−{{ fmt_price(disc_amount) }} ₽</td>
+      </tr>
+      {% endif %}
+
+      <tr class="order-sum-row">
+        <td colspan="4" style="text-align: right; font-size: 16px;">Итого:</td>
+        <td colspan="2" id="cartTotal" style="font-size: 16px;">{{ fmt_price(total) }} ₽</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h1 style="margin-top: 28px;">Оформление заказа</h1>
+  <form method="post" action="{{ url_for('checkout') }}" class="admin-form">
+    <label>Ваше имя
+      <input type="text" name="name" required value="{{ (customer.name if customer else '') or customer_name or '' }}">
+    </label>
+    <label>Телефон
+      <input type="text" name="phone" required value="{{ customer.phone if customer else '' }}" placeholder="+7 (999) 123-45-67">
+    </label>
+    <label>Адрес доставки
+      <textarea name="address" rows="2" required placeholder="Город, улица, дом, квартира">{{ customer.address if customer else '' }}</textarea>
+    </label>
+    <div class="form-actions">
+      <button type="submit" class="btn-orange">Оформить заказ</button>
+      <a href="{{ url_for('index') }}" class="btn-cancel">Продолжить покупки</a>
+    </div>
+  </form>
+</div>
+
+<div id="cartEmpty" style="display: {{ 'none' if items else 'block' }};">
+  <p class="empty-note">Корзина пуста</p>
+  <a href="{{ url_for('index') }}" class="btn-orange" style="display: inline-block; text-decoration: none;">Перейти в каталог</a>
+</div>
+
+<script>
+(function() {
+  const tbody = document.getElementById('cartBody');
+  if (!tbody) return;
+
+  function applySummary(data) {
+    const navCart = document.getElementById('navCartLink');
+    if (navCart) {
+      navCart.textContent = data.cart_count > 0 ? ('Корзина (' + data.cart_count + ')') : 'Корзина';
+    }
+    const subEl = document.getElementById('cartSubtotal');
+    if (subEl && data.subtotal_str !== undefined) subEl.textContent = data.subtotal_str + ' ₽';
+
+    const discEl = document.getElementById('cartDiscAmount');
+    if (discEl && data.disc_amount_str !== undefined) discEl.textContent = '−' + data.disc_amount_str + ' ₽';
+
+    const totEl = document.getElementById('cartTotal');
+    if (totEl && data.total_str !== undefined) totEl.textContent = data.total_str + ' ₽';
+
+    if (data.cart_count === 0) {
+      document.getElementById('cartContent').style.display = 'none';
+      document.getElementById('cartEmpty').style.display = 'block';
+    }
+  }
+
+  async function sendRowUpdate(row, qty) {
+    if (row.dataset.busy === '1') return;
+    row.dataset.busy = '1';
+    const fd = new FormData();
+    fd.append('qty', String(qty));
+    try {
+      const resp = await fetch(row.dataset.updateUrl, {
+        method: 'POST',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        body: fd
+      });
+      const data = await resp.json();
+      if (!data.ok) return;
+
+      if (data.qty <= 0) {
+        row.remove();
+      } else {
+        row.querySelector('.js-row-qty').value = data.qty;
+        row.querySelector('.js-row-sum').textContent = data.item_sum_str + ' ₽';
+      }
+      applySummary(data);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      delete row.dataset.busy;
+    }
+  }
+
+  tbody.addEventListener('click', async function(e) {
+    const stepBtn = e.target.closest('.js-row-step');
+    if (stepBtn) {
+      const row = stepBtn.closest('.js-cart-row');
+      const input = row.querySelector('.js-row-qty');
+      const cur = parseInt(input.value || '1', 10) || 1;
+      const delta = parseInt(stepBtn.dataset.delta || '0', 10);
+      await sendRowUpdate(row, Math.max(0, cur + delta));
+      return;
+    }
+
+    const remBtn = e.target.closest('.js-row-remove');
+    if (remBtn) {
+      e.preventDefault();
+      const row = remBtn.closest('.js-cart-row');
+      if (row.dataset.busy === '1') return;
+      row.dataset.busy = '1';
+      try {
+        const resp = await fetch(row.dataset.removeUrl, {
+          method: 'POST',
+          headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        });
+        const data = await resp.json();
+        if (data.ok) {
+          row.remove();
+          applySummary(data);
+        }
+      } catch (err) {
+        console.error(err);
+      } finally {
+        delete row.dataset.busy;
+      }
+    }
+  });
+
+  tbody.addEventListener('change', function(e) {
+    const input = e.target.closest('.js-row-qty');
+    if (!input) return;
+    const row = input.closest('.js-cart-row');
+    let val = parseInt(input.value, 10);
+    if (isNaN(val) || val < 1) val = 1;
+    sendRowUpdate(row, val);
+  });
+})();
+</script>
+{% endblock %}

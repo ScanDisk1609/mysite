@@ -1,0 +1,129 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}Админка — Скидки{% endblock %}
+{% block content %}
+<div class="admin-tabs">
+  <a href="{{ url_for('admin_products') }}">Товары</a>
+  <a href="{{ url_for('admin_categories') }}">Каталоги</a>
+  <a href="{{ url_for('admin_orders') }}">Заказы</a>
+  <a href="{{ url_for('admin_customers') }}">Клиенты</a>
+  <a href="{{ url_for('admin_discounts') }}" class="active">Скидки</a>
+  <a href="{{ url_for('admin_about') }}">О компании</a>
+  <a href="{{ url_for('admin_contacts') }}">Контакты</a>
+</div>
+
+<h1>Скидки</h1>
+
+<div class="admin-form compact" style="margin-bottom: 18px;">
+  <form method="post">
+    <div class="cat-form-row">
+      <label>Название скидки *
+        <input type="text" name="name" required placeholder="Например: Постоянный клиент">
+      </label>
+      <label>Процент скидки (от 1 до 99) *
+        <input type="text" name="percent" required placeholder="5">
+      </label>
+      <button type="submit" class="btn-orange">Добавить</button>
+    </div>
+  </form>
+</div>
+
+{% if rows %}
+  <table class="admin-table" style="margin-bottom: 28px;">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Название и процент</th>
+        <th>Скидка</th>
+        <th>Клиентов</th>
+        <th>Действия</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for d in rows %}
+        <tr>
+          <td>{{ d.id }}</td>
+          <td>
+            <form method="post" action="{{ url_for('admin_discount_edit', did=d.id) }}" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <input type="text" name="name" value="{{ d.name }}" required style="padding:6px 10px; border:1px solid #d0d0d0; border-radius:6px; font-size:14px; width:220px;">
+              <input type="text" name="percent" value="{{ fmt_price(d.percent) }}" required style="padding:6px 10px; border:1px solid #d0d0d0; border-radius:6px; font-size:14px; width:90px;">
+              <button type="submit" class="btn-edit" style="border:none; cursor:pointer;">Сохранить</button>
+            </form>
+          </td>
+          <td><strong>{{ fmt_price(d.percent) }}%</strong></td>
+          <td>{{ d.n_clients }}</td>
+          <td class="cell-actions">
+            <form method="post" action="{{ url_for('admin_discount_delete', did=d.id) }}"
+                  onsubmit="return confirm('Удалить скидку «{{ d.name }}»? Она будет снята со всех клиентов.');">
+              <button type="submit" class="btn-delete">Удалить</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% else %}
+  <p class="empty-note">Скидок пока нет.</p>
+{% endif %}
+
+<h2 style="font-size: 18px; margin: 22px 0 10px;">Назначение скидок покупателям</h2>
+
+<form class="orders-filter" method="get" action="{{ url_for('admin_discounts') }}">
+  <label style="flex: 1; min-width: 240px;">Поиск покупателя по логину, почте или имени
+    <input type="text" name="q" value="{{ q or '' }}" placeholder="Введите логин, email или имя...">
+  </label>
+  <button type="submit" class="btn-orange" style="padding: 8px 18px; font-size: 14px;">Найти</button>
+  {% if q %}
+    <a class="btn-cancel" href="{{ url_for('admin_discounts') }}" style="padding: 7px 14px; font-size: 14px;">Сбросить</a>
+  {% endif %}
+</form>
+
+{% if customers %}
+  <table class="admin-table">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Логин</th>
+        <th>Почта</th>
+        <th>Имя</th>
+        <th>Текущая скидка</th>
+        <th>Назначить скидку</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for c in customers %}
+        <tr>
+          <td>{{ c.id }}</td>
+          <td><strong>{{ c.login }}</strong></td>
+          <td>{{ c.email or '—' }}</td>
+          <td>{{ c.name or '—' }}</td>
+          <td>
+            {% if c.disc_name %}
+              <span class="status-active">{{ c.disc_name }} ({{ fmt_price(c.disc_percent) }}%)</span>
+            {% else %}
+              <span style="color: #888;">Без скидки</span>
+            {% endif %}
+          </td>
+          <td>
+            <form method="post" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <input type="hidden" name="action" value="assign">
+              <input type="hidden" name="cid" value="{{ c.id }}">
+              {% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
+              <select name="discount_id" style="padding:6px 10px; border:1px solid #d0d0d0; border-radius:6px; font-size:14px; background:#fff;">
+                <option value="">Без скидки</option>
+                {% for d in rows %}
+                  <option value="{{ d.id }}" {% if c.discount_id == d.id %}selected{% endif %}>
+                    {{ d.name }} ({{ fmt_price(d.percent) }}%)
+                  </option>
+                {% endfor %}
+              </select>
+              <button type="submit" class="btn-edit" style="border:none; cursor:pointer;">Сохранить</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% else %}
+  <p class="empty-note">{% if q %}По запросу «{{ q }}» покупатели не найдены.{% else %}Покупателей пока нет.{% endif %}</p>
+{% endif %}
+{% endblock %}

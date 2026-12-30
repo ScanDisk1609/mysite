@@ -1,0 +1,121 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}Админка — Товары{% endblock %}
+{% block content %}
+<div class="admin-tabs">
+  <a href="{{ url_for('admin_products') }}" class="active">Товары</a>
+  <a href="{{ url_for('admin_categories') }}">Каталоги</a>
+  <a href="{{ url_for('admin_orders') }}">Заказы</a>
+  <a href="{{ url_for('admin_customers') }}">Клиенты</a>
+  <a href="{{ url_for('admin_discounts') }}">Скидки</a>
+  <a href="{{ url_for('admin_about') }}">О компании</a>
+  <a href="{{ url_for('admin_contacts') }}">Контакты</a>
+</div>
+
+<div style="display: flex; justify-content: space-between; align-items: center; margin: 16px 0; gap: 12px; flex-wrap: wrap;">
+  <h1 style="margin: 0;">Товары ({{ total_count }})</h1>
+  <a href="{{ url_for('admin_product_new') }}" class="btn-orange">+ Добавить товар</a>
+</div>
+
+<form class="orders-filter" method="get" action="{{ url_for('admin_products') }}">
+  <input type="hidden" name="per_page" value="{{ per_page }}">
+  <label style="flex: 1; min-width: 220px;">Поиск по названию
+    <input type="text" name="q" value="{{ q or '' }}" placeholder="Введите название товара...">
+  </label>
+  <label style="min-width: 220px;">Каталог
+    <select name="cat">
+      <option value="">Все каталоги</option>
+      <option value="none" {% if cat == 'none' %}selected{% endif %}>Без каталога</option>
+      {% for cid, cname in cats %}
+        <option value="{{ cid }}" {% if cat == (cid|string) %}selected{% endif %}>{{ cname }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <button type="submit" class="btn-orange" style="padding: 8px 18px; font-size: 14px;">Найти</button>
+  {% if q or cat %}
+    <a class="btn-cancel" href="{{ url_for('admin_products', per_page=per_page) }}" style="padding: 7px 14px; font-size: 14px;">Сбросить</a>
+  {% endif %}
+</form>
+
+{% macro render_pagination_bar(margin_style) %}
+  <div style="display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; {{ margin_style }}">
+    <div style="display: flex; align-items: center; gap: 5px; flex-wrap: wrap;">
+      {% if total_pages > 1 %}
+        {% if prev_page_url %}
+          <a class="vt-btn" href="{{ prev_page_url }}" style="padding: 5px 10px;" title="Предыдущая страница">&larr;</a>
+        {% endif %}
+        {% for item in page_items %}
+          {% if item.num is none %}
+            <span style="padding: 4px 6px; color: #888; font-size: 13px;">…</span>
+          {% else %}
+            <a class="vt-btn {% if item.num == page %}active{% endif %}"
+               href="{{ item.url }}"
+               style="padding: 5px 10px;">{{ item.num }}</a>
+          {% endif %}
+        {% endfor %}
+        {% if next_page_url %}
+          <a class="vt-btn" href="{{ next_page_url }}" style="padding: 5px 10px;" title="Следующая страница">&rarr;</a>
+        {% endif %}
+      {% else %}
+        <span style="font-size: 13px; color: #777;">Страница 1 из 1</span>
+      {% endif %}
+    </div>
+
+    <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+      <span style="font-size: 13px; color: #666;">Показывать по:</span>
+      {% for opt in allowed_per_page %}
+        <a class="vt-btn {% if per_page == opt %}active{% endif %}"
+           href="{{ per_page_urls[opt] }}"
+           style="padding: 5px 9px;">{{ opt }}</a>
+      {% endfor %}
+    </div>
+  </div>
+{% endmacro %}
+
+{% if rows %}
+  {{ render_pagination_bar('margin-bottom: 14px;') }}
+
+  <table class="admin-table">
+    <thead>
+      <tr>
+        <th>Фото</th>
+        <th>Название</th>
+        <th>Каталог</th>
+        <th>Цена</th>
+        <th>Действия</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in rows %}
+        <tr>
+          <td class="cell-img">
+            {% if p.img %}
+              <img src="{{ url_for('uploads', filename=p.img) }}" alt="">
+            {% else %}
+              <div class="no-img small">—</div>
+            {% endif %}
+          </td>
+          <td>
+            <strong>{{ p.name }}</strong>
+            {% if p.n_imgs > 1 %}
+              <span style="color:#888; font-size:12px;">({{ p.n_imgs }} фото)</span>
+            {% endif %}
+          </td>
+          <td>{{ p.cat_name or '—' }}</td>
+          <td><strong>{{ fmt_price(p.price) }} ₽</strong></td>
+          <td class="cell-actions">
+            <a class="btn-edit" href="{{ url_for('admin_product_edit', pid=p.id) }}">Изменить</a>
+            <form method="post" action="{{ url_for('admin_product_delete', pid=p.id) }}"
+                  onsubmit="return confirm('Удалить товар «{{ p.name }}»?');">
+              <button type="submit" class="btn-delete">Удалить</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {{ render_pagination_bar('margin-top: 18px;') }}
+{% else %}
+  <p class="empty-note">{% if q or cat %}По заданным условиям товары не найдены.{% else %}Товаров пока нет.{% endif %}</p>
+{% endif %}
+{% endblock %}

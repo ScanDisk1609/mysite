@@ -1,0 +1,48 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}Админка — О компании{% endblock %}
+{% block content %}
+<div class="admin-tabs">
+  <a href="{{ url_for('admin_products') }}">Товары</a>
+  <a href="{{ url_for('admin_categories') }}">Каталоги</a>
+  <a href="{{ url_for('admin_orders') }}">Заказы</a>
+  <a href="{{ url_for('admin_customers') }}">Клиенты</a>
+  <a href="{{ url_for('admin_discounts') }}">Скидки</a>
+  <a href="{{ url_for('admin_about') }}" class="active">О компании</a>
+  <a href="{{ url_for('admin_contacts') }}">Контакты</a>
+</div>
+
+<h1>О компании</h1>
+
+<div class="admin-form">
+  <form method="post" id="about-form">
+    <label>Текст страницы «О компании» (отображается в разделе «О компании» и в блоке внизу сайта)
+      <div class="editor-toolbar" style="margin-top: 4px;">
+        <button type="button" onclick="fmtCmd('bold')"><b>Ж</b></button>
+        <button type="button" onclick="fmtCmd('italic')"><i>К</i></button>
+        <button type="button" onclick="fmtCmd('underline')"><u>Ч</u></button>
+        <span class="tb-sep"></span>
+        <button type="button" onclick="fmtCmd('formatBlock', 'h3')">Заголовок</button>
+        <button type="button" onclick="fmtCmd('insertUnorderedList')">Список</button>
+        <button type="button" onclick="fmtCmd('insertOrderedList')">Нумерованный</button>
+      </div>
+      <div id="about-editor" class="editor-area" contenteditable="true">{{ contacts.about_company | safe }}</div>
+      <textarea name="about_company" id="about-hidden" style="display:none;">{{ contacts.about_company or '' }}</textarea>
+    </label>
+
+    <div class="form-actions">
+      <button type="submit" class="btn-orange">Сохранить</button>
+      <a class="btn-cancel" href="{{ url_for('about') }}" target="_blank">Посмотреть на сайте</a>
+    </div>
+  </form>
+</div>
+
+<script>
+  function fmtCmd(cmd, val) {
+    document.execCommand(cmd, false, val || null);
+    document.getElementById('about-editor').focus();
+  }
+  document.getElementById('about-form').addEventListener('submit', function() {
+    document.getElementById('about-hidden').value = document.getElementById('about-editor').innerHTML;
+  });
+</script>
+{% endblock %}

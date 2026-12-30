@@ -1,0 +1,160 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}Админка — Заказы{% endblock %}
+{% block content %}
+<div class="admin-tabs">
+  <a href="{{ url_for('admin_products') }}">Товары</a>
+  <a href="{{ url_for('admin_categories') }}">Каталоги</a>
+  <a href="{{ url_for('admin_orders') }}" class="active">Заказы</a>
+  <a href="{{ url_for('admin_customers') }}">Клиенты</a>
+  <a href="{{ url_for('admin_discounts') }}">Скидки</a>
+  <a href="{{ url_for('admin_about') }}">О компании</a>
+  <a href="{{ url_for('admin_contacts') }}">Контакты</a>
+</div>
+
+<h1>Заказы ({{ total_count }})</h1>
+
+<form class="orders-filter" method="get" action="{{ url_for('admin_orders') }}">
+  <input type="hidden" name="per_page" value="{{ per_page }}">
+  <label>Покупатель
+    <select name="cust">
+      <option value="">Все покупатели</option>
+      {% for c in customers %}
+        <option value="{{ c.login }}" {% if cust and cust.lower() == c.login.lower() %}selected{% endif %}>
+          {{ c.login }}{% if c.name %} ({{ c.name }}){% endif %}
+        </option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Дата с
+    <input type="date" name="date_from" value="{{ date_from or '' }}">
+  </label>
+  <label>Дата по
+    <input type="date" name="date_to" value="{{ date_to or '' }}">
+  </label>
+  <button type="submit" class="btn-orange" style="padding: 8px 18px; font-size: 14px;">Показать</button>
+  {% if cust or date_from or date_to %}
+    <a class="btn-cancel" href="{{ url_for('admin_orders', per_page=per_page) }}" style="padding: 7px 14px; font-size: 14px;">Сбросить</a>
+  {% endif %}
+</form>
+
+{% macro render_pagination_bar(margin_style) %}
+  <div style="display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; {{ margin_style }}">
+    <div style="display: flex; align-items: center; gap: 5px; flex-wrap: wrap;">
+      {% if total_pages > 1 %}
+        {% if prev_page_url %}
+          <a class="vt-btn" href="{{ prev_page_url }}" style="padding: 5px 10px;" title="Предыдущая страница">&larr;</a>
+        {% endif %}
+        {% for item in page_items %}
+          {% if item.num is none %}
+            <span style="padding: 4px 6px; color: #888; font-size: 13px;">…</span>
+          {% else %}
+            <a class="vt-btn {% if item.num == page %}active{% endif %}"
+               href="{{ item.url }}"
+               style="padding: 5px 10px;">{{ item.num }}</a>
+          {% endif %}
+        {% endfor %}
+        {% if next_page_url %}
+          <a class="vt-btn" href="{{ next_page_url }}" style="padding: 5px 10px;" title="Следующая страница">&rarr;</a>
+        {% endif %}
+      {% else %}
+        <span style="font-size: 13px; color: #777;">Страница 1 из 1</span>
+      {% endif %}
+    </div>
+
+    <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+      <span style="font-size: 13px; color: #666;">Показывать по:</span>
+      {% for opt in allowed_per_page %}
+        <a class="vt-btn {% if per_page == opt %}active{% endif %}"
+           href="{{ per_page_urls[opt] }}"
+           style="padding: 5px 9px;">{{ opt }}</a>
+      {% endfor %}
+    </div>
+  </div>
+{% endmacro %}
+
+{% if rows %}
+  {{ render_pagination_bar('margin-bottom: 14px;') }}
+
+  {% for o in rows %}
+    <details class="order-card" {% if o.pending_confirm %}open{% endif %}>
+      <summary class="order-row">
+        <span class="order-arrow">&#9654;</span>
+        <span class="order-num">Заказ №{{ o.id }}</span>
+        <span class="order-date">{{ o.created_at }}</span>
+        <span class="order-cust">{{ o.cust_login or o.name }}</span>
+        <span class="status-badge {{ status_badge[o.status] }}">{{ o.status }}</span>
+        {% if o.pending_confirm %}
+          <span class="status-badge st-assembly">Ожидает подтверждения клиента</span>
+        {% endif %}
+        <span class="order-total">{{ fmt_price(o.total) }} ₽</span>
+      </summary>
+
+      <div class="order-body">
+        <p style="margin: 10px 0 6px; font-size: 14px;">
+          <strong>Получатель:</strong> {{ o.name }} &bull;
+          <strong>Телефон:</strong> {{ o.phone }} &bull;
+          <strong>Адрес:</strong> {{ o.address }}
+          {% if o.discount_percent %}
+            &bull; <span class="status-active">Скидка {{ fmt_price(o.discount_percent) }}%</span>
+          {% endif %}
+        </p>
+
+        <form class="status-form" method="post" action="{{ url_for('admin_order_status', oid=o.id) }}">
+          <label>Статус заказа
+            <select name="status">
+              {% for st in statuses %}
+                <option value="{{ st }}" {% if o.status == st %}selected{% endif %}>{{ st }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <button type="submit" class="btn-edit" style="border:none; cursor:pointer; padding:9px 14px;">Обновить статус</button>
+        </form>
+
+        <form method="post" action="{{ url_for('admin_order_qty', oid=o.id) }}">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Товар</th>
+                <th>Цена</th>
+                <th>Количество</th>
+                <th>Сумма</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for it in o.positions %}
+                <tr>
+                  <td>{{ it.product_name }}</td>
+                  <td>{{ fmt_price(it.price) }} ₽</td>
+                  <td>
+                    {% if o.status == 'Согласование' %}
+                      <input type="number" name="qty_{{ it.id }}" value="{{ it.qty }}" min="0" class="qty-input">
+                    {% else %}
+                      {{ it.qty }} шт.
+                    {% endif %}
+                  </td>
+                  <td>{{ fmt_price((it.price or 0) * (it.qty or 0)) }} ₽</td>
+                </tr>
+              {% endfor %}
+              <tr class="order-sum-row">
+                <td colspan="3">Итого к оплате{% if o.discount_percent %} (со скидкой {{ fmt_price(o.discount_percent) }}%){% endif %}:</td>
+                <td>{{ fmt_price(o.total) }} ₽</td>
+              </tr>
+            </tbody>
+          </table>
+
+          {% if o.status == 'Согласование' %}
+            <div class="qty-actions">
+              <button type="submit" class="btn-orange" style="padding: 8px 18px; font-size: 14px;">Сохранить количество и отправить на согласование</button>
+              <span class="qty-hint">Укажите 0, чтобы удалить позицию из заказа.</span>
+            </div>
+          {% endif %}
+        </form>
+      </div>
+    </details>
+  {% endfor %}
+
+  {{ render_pagination_bar('margin-top: 18px;') }}
+{% else %}
+  <p class="empty-note">Заказов пока нет.</p>
+{% endif %}
+{% endblock %}

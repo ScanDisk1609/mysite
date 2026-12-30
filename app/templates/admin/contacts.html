@@ -1,0 +1,50 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}Админка — Контакты{% endblock %}
+{% block content %}
+<div class="admin-tabs">
+  <a href="{{ url_for('admin_products') }}">Товары</a>
+  <a href="{{ url_for('admin_categories') }}">Каталоги</a>
+  <a href="{{ url_for('admin_orders') }}">Заказы</a>
+  <a href="{{ url_for('admin_customers') }}">Клиенты</a>
+  <a href="{{ url_for('admin_discounts') }}">Скидки</a>
+  <a href="{{ url_for('admin_about') }}">О компании</a>
+  <a href="{{ url_for('admin_contacts') }}" class="active">Контакты</a>
+</div>
+
+<h1>Контакты магазина</h1>
+
+<div class="admin-form">
+  <form method="post">
+    <label>Телефон
+      <input type="text" name="phone" value="{{ contacts.phone or '' }}" placeholder="+7 (900) 000-00-00">
+    </label>
+
+    <label>Электронная почта (на неё приходят уведомления о новых заказах)
+      <input type="text" name="email" value="{{ contacts.email or '' }}" placeholder="shop@example.ru">
+    </label>
+
+    <label>Адрес
+      <input type="text" name="address" value="{{ contacts.address or '' }}" placeholder="г. Аксай, ул. Примерная, д. 1">
+    </label>
+
+    <label>Режим работы
+      <input type="text" name="hours" value="{{ contacts.hours or '' }}" placeholder="Пн–Пт: 9:00–18:00, Сб–Вс: выходной">
+    </label>
+
+    <label>Дополнительная информация
+      <textarea name="extra" rows="3" placeholder="Самовывоз, доставка курьером или ссылки на мессенджеры">{{ contacts.extra or '' }}</textarea>
+    </label>
+
+    <label>Интерактивная карта (Яндекс.Карты)
+      <textarea name="map_url" rows="3" placeholder="Вставьте код виджета <iframe> из Конструктора карт Яндекс или прямую ссылку на виджет">{{ contacts.map_url or '' }}</textarea>
+    </label>
+    <p class="empty-note" style="padding: 6px 0 0; font-size: 13px;">
+      Создать карту можно в <a href="https://yandex.ru/map-constructor/" target="_blank" rel="noopener">Конструкторе карт Яндекс</a>: скопируйте код для вставки на сайт и вставьте его целиком в поле выше.
+    </p>
+
+    <div class="form-actions">
+      <button type="submit" class="btn-orange">Сохранить контакты</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

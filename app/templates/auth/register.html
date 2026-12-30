@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}Регистрация{% endblock %}
+{% block content %}
+<div class="login-box">
+  <h1>Регистрация</h1>
+  <form method="post">
+    <label>Ваше имя (необязательно)
+      <input type="text" name="name" placeholder="Иван">
+    </label>
+    <label>Электронная почта (будет логином)
+      <input type="email" name="email" required placeholder="mail@example.ru">
+    </label>
+    <label>Пароль (от 6 символов)
+      <input type="password" name="password" required minlength="6">
+    </label>
+    <label>Повторите пароль
+      <input type="password" name="password2" required minlength="6">
+    </label>
+    <button type="submit" class="btn-orange">Получить код на почту</button>
+  </form>
+  <p class="empty-note" style="padding-bottom: 0;">
+    Уже есть аккаунт? <a href="{{ url_for('login') }}">Войти</a>
+  </p>
+</div>
+{% endblock %}

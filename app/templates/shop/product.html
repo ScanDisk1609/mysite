@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+{% block title %}{{ p.name }} — Мини-магазин{% endblock %}
+{% block content %}
+<div class="crumbs">
+  {% for c in crumbs %}
+    <a href="{{ url_for('index', cat=c.id) }}">{{ c.name }}</a> /
+  {% endfor %}
+  <strong>{{ p.name }}</strong>
+</div>
+
+<div class="product-panel">
+  <div class="product-view">
+    <div class="product-photo-main">
+      {% if images %}
+        <img id="main-photo" src="{{ url_for('uploads', filename=images[0].filename) }}" alt="{{ p.name }}">
+      {% else %}
+        <div class="no-img big">Нет фото</div>
+      {% endif %}
+    </div>
+    {% if images|length > 1 %}
+      <div class="thumbs">
+        {% for img in images %}
+          <img class="thumb {% if loop.first %}active{% endif %}"
+               src="{{ url_for('uploads', filename=img.filename) }}"
+               alt=""
+               onclick="setPhoto(this, '{{ url_for('uploads', filename=img.filename) }}')">
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="product-info">
+    <h1>{{ p.name }}</h1>
+    {% if p.cat_name %}
+      <div class="product-cat">Каталог: {{ p.cat_name }}</div>
+    {% endif %}
+
+    <div class="product-price">{{ fmt_price(p.price) }} ₽</div>
+
+    {% if not is_admin %}
+      {% set qty = cart_items.get(p.id|string, 0) %}
+      <div class="cart-widget"
+           data-pid="{{ p.id }}"
+           data-update-url="{{ url_for('cart_update', pid=p.id) }}"
+           style="margin: 14px 0; min-height: 42px; display: flex; align-items: center;">
+        {% if customer_name %}
+          <button type="button"
+                  class="btn-orange js-cart-add"
+                  data-url="{{ url_for('cart_add', pid=p.id) }}"
+                  style="height: 42px; padding: 0 28px; {% if qty > 0 %}display:none;{% endif %}">
+            В корзину
+          </button>
+
+          <div class="js-cart-active"
+               style="height: 42px; gap: 10px; align-items: center; flex-wrap: wrap; {% if qty > 0 %}display:flex;{% else %}display:none;{% endif %}">
+            <a href="{{ url_for('cart') }}"
+               class="btn-orange"
+               style="height: 42px; line-height: 42px; padding: 0 22px; text-decoration: none;">
+              Перейти к оформлению
+            </a>
+            <div style="display: inline-flex; align-items: center; height: 42px; border: 1px solid #d0d0d0; border-radius: 8px; background: #fff; overflow: hidden;">
+              <button type="button" class="js-cart-step" data-delta="-1"
+                      style="border: none; background: #f5f5f5; width: 38px; height: 40px; cursor: pointer; font-weight: bold; font-size: 18px;">−</button>
+              <span class="js-cart-qty" style="padding: 0 14px; font-size: 16px; font-weight: 600; min-width: 36px; text-align: center;">{{ qty }}</span>
+              <button type="button" class="js-cart-step" data-delta="1"
+                      style="border: none; background: #f5f5f5; width: 38px; height: 40px; cursor: pointer; font-weight: bold; font-size: 18px;">+</button>
+            </div>
+          </div>
+        {% else %}
+          <a href="{{ url_for('cart_add', pid=p.id) }}"
+             class="btn-orange"
+             style="display: inline-block; height: 42px; line-height: 42px; padding: 0 28px; text-decoration: none;">
+            В корзину
+          </a>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    {% if description %}
+      <div class="product-desc-title">Описание</div>
+      <div class="product-desc">{{ description | safe }}</div>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+  function setPhoto(el, url) {
+    var main = document.getElementById('main-photo');
+    if (main) main.src = url;
+    document.querySelectorAll('.thumb').forEach(function(t) { t.classList.remove('active'); });
+    el.classList.add('active');
+  }
+</script>
+{% endblock %}

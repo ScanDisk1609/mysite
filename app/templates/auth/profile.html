@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+{% block title %}Мой профиль{% endblock %}
+{% block content %}
+<h1>Мой профиль</h1>
+
+<div class="admin-form" style="margin-bottom: 24px;">
+  <h2 style="font-size: 18px; margin-bottom: 10px;">Личные и контактные данные</h2>
+  <form method="post">
+    <input type="hidden" name="action" value="info">
+
+    <label>Логин (изменить нельзя)
+      <input type="text" value="{{ c.login }}" disabled style="background: #f5f5f5; color: #777; cursor: not-allowed;">
+    </label>
+
+    <label>Текущая электронная почта
+      <input type="text" value="{{ c.email or 'Не указана' }}" disabled style="background: #f5f5f5; color: #555;">
+    </label>
+
+    {% if c.disc_name %}
+      <p class="disc-note">Ваша персональная скидка: <strong>{{ c.disc_name }} ({{ fmt_price(c.disc_percent) }}%)</strong></p>
+    {% endif %}
+
+    <label>Ваше имя
+      <input type="text" name="name" value="{{ c.name or '' }}" placeholder="Иван Иванов">
+    </label>
+
+    <label>Телефон (подставляется при оформлении заказа)
+      <input type="text" name="phone" value="{{ c.phone or '' }}" placeholder="+7 (900) 000-00-00">
+    </label>
+
+    <label>Адрес доставки по умолчанию
+      <textarea name="address" rows="2" placeholder="Город, улица, дом, квартира">{{ c.address or '' }}</textarea>
+    </label>
+
+    <div class="form-actions">
+      <button type="submit" class="btn-orange">Сохранить данные</button>
+    </div>
+  </form>
+</div>
+
+<div class="admin-form" style="margin-bottom: 24px;">
+  <h2 style="font-size: 18px; margin-bottom: 10px;">Смена электронной почты</h2>
+
+  {% if pending_email_change %}
+    <p style="font-size: 14px; color: #444; margin-bottom: 10px;">
+      На адрес <strong>{{ pending_email_change.new_email }}</strong> отправлен 6-значный код подтверждения. Введите его ниже:
+    </p>
+    <form method="post">
+      <input type="hidden" name="action" value="email_confirm">
+      <label>Код подтверждения из письма
+        <input type="text" name="email_code" required maxlength="6" pattern="\d{6}"
+               placeholder="123456" autocomplete="one-time-code"
+               style="letter-spacing: 4px; font-size: 18px; max-width: 200px; text-align: center;">
+      </label>
+      <div class="form-actions">
+        <button type="submit" class="btn-orange">Подтвердить новую почту</button>
+      </div>
+    </form>
+    <form method="post" style="margin-top: 10px;">
+      <input type="hidden" name="action" value="email_cancel">
+      <button type="submit" class="btn-cancel" style="background: #fff; cursor: pointer;">Отменить смену почты</button>
+    </form>
+  {% else %}
+    <form method="post">
+      <input type="hidden" name="action" value="email_request">
+      <label>Новая электронная почта
+        <input type="email" name="new_email" required placeholder="new_mail@example.ru">
+      </label>
+      <label>Текущий пароль (для подтверждения)
+        <input type="password" name="email_password" required>
+      </label>
+      <div class="form-actions">
+        <button type="submit" class="btn-orange">Получить код на новую почту</button>
+      </div>
+    </form>
+  {% endif %}
+</div>
+
+<div class="admin-form">
+  <h2 style="font-size: 18px; margin-bottom: 10px;">Смена пароля</h2>
+  <form method="post">
+    <input type="hidden" name="action" value="password">
+
+    <label>Текущий пароль
+      <input type="password" name="current_password" required>
+    </label>
+
+    <label>Новый пароль (от 6 символов)
+      <input type="password" name="new_password" required minlength="6">
+    </label>
+
+    <label>Повторите новый пароль
+      <input type="password" name="new_password2" required minlength="6">
+    </label>
+
+    <div class="form-actions">
+      <button type="submit" class="btn-orange">Изменить пароль</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

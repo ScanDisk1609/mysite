@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% block title %}Мои заказы{% endblock %}
+{% block content %}
+<h1>Мои заказы</h1>
+{% if orders %}
+  {% for o in orders %}
+  <details class="order-card">
+    <summary class="order-row">
+      <span class="order-arrow">&#9654;</span>
+      <span class="order-num">Заказ №{{ o.id }}</span>
+      <span class="order-date">{{ o.created_at }}</span>
+      <span class="status-badge {{ status_badge.get(o.status, 'st-coord') }}">{{ o.status }}</span>
+      <span class="order-count">{{ items.get(o.id, [])|length }} {{ plural(items.get(o.id, [])|length, 'позиция', 'позиции', 'позиций') }}</span>
+      <span class="order-total">{{ fmt_price(o.total) }} ₽</span>
+    </summary>
+    <div class="order-body">
+      {% if o.pending_confirm %}
+      <div class="confirm-banner">
+        <b>Администратор изменил заказ.</b> Подтвердите изменения, чтобы заказ продолжил согласование:
+        <ul class="confirm-changes">
+          {% for ch in o.changes %}
+          <li>
+            {% if ch.new == 0 %}
+            {{ ch.name }}: позиция будет удалена (было {{ ch.old }})
+            {% else %}
+            {{ ch.name }}: было {{ ch.old }} — стало {{ ch.new }}
+            {% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+        <div class="confirm-actions">
+          <form method="post" action="{{ url_for('order_confirm', oid=o.id) }}">
+            <button class="btn-orange" type="submit">Подтвердить изменения</button>
+          </form>
+          <form method="post" action="{{ url_for('order_reject', oid=o.id) }}">
+            <button class="btn-cancel" type="submit">Отклонить (вернуть как было)</button>
+          </form>
+        </div>
+      </div>
+      {% endif %}
+      <table class="admin-table">
+        <tr><th>Товар</th><th>Цена</th><th>Кол-во</th><th>Сумма</th></tr>
+        {% for it in items.get(o.id, []) %}
+        {% set removed = o.pending_confirm and it.qty == 0 %}
+        <tr{% if removed %} style="opacity:.5;text-decoration:line-through"{% endif %}>
+          <td>
+            {{ it.product_name }}
+            {% if removed %}<em>(будет удалена)</em>{% endif %}
+          </td>
+          <td>{{ fmt_price(it.price) }} ₽</td>
+          <td>
+            {% if o.pending_confirm and it.id in o.changes_map %}
+            <s class="qty-old">{{ o.changes_map[it.id] }}</s>&rarr;
+            {% endif %}
+            {{ it.qty }}
+          </td>
+          <td>{{ fmt_price(it.price * it.qty) }} ₽</td>
+        </tr>
+        {% endfor %}
+      </table>
+      {% if o.discount_percent %}
+      <p class="disc-note">Скидка {{ '%g'|format(o.discount_percent) }}% учтена в сумме заказа.</p>
+      {% endif %}
+    </div>
+  </details>
+  {% endfor %}
+{% else %}
+  <div class="empty-note">Заказов пока нет</div>
+{% endif %}
+{% endblock %}

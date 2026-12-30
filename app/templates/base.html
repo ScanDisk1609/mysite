@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Мини-магазин{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="logo" href="{{ url_for('index') }}" style="text-decoration: none;">
+        <span class="logo-mark">М</span>
+        <span class="logo-text">МАГАЗИН</span>
+      </a>
+
+      <form class="search-form" method="get" action="{{ url_for('index') }}">
+        <input type="text" name="q" value="{{ request.args.get('q', '') }}" placeholder="Поиск товаров по названию и описанию...">
+        <button type="submit">Найти</button>
+      </form>
+
+      <div class="topbar-links">
+        {% if is_admin %}
+          <span class="user-name">Администратор</span>
+          <a href="{{ url_for('admin_home') }}">Админка</a>
+          <a href="{{ url_for('logout') }}">Выйти</a>
+        {% elif customer_name %}
+          <a class="user-name" href="{{ url_for('profile') }}" title="Перейти в личный кабинет">Личный кабинет: {{ customer_name }}</a>
+          <a href="{{ url_for('logout') }}">Выйти</a>
+        {% else %}
+          <a href="{{ url_for('login') }}">Вход</a>
+          <a href="{{ url_for('register') }}">Регистрация</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <nav class="mainnav">
+    <div class="mainnav-inner">
+      <a href="{{ url_for('index') }}" class="{% if request.endpoint in ('index', 'product') %}catalog-link{% endif %}">Каталог</a>
+      <a href="{{ url_for('about') }}" class="{% if request.endpoint == 'about' %}catalog-link{% endif %}">О компании</a>
+      {% if not is_admin %}
+        <a href="{{ url_for('cart') }}" id="nav-cart-link" class="{% if request.endpoint == 'cart' %}catalog-link{% endif %}">
+          Корзина{% if cart_count %} ({{ cart_count }}){% endif %}
+        </a>
+        {% if customer_name %}
+          <a href="{{ url_for('my_orders') }}" class="{% if request.endpoint == 'my_orders' %}catalog-link{% endif %}">Мои заказы</a>
+          <a href="{{ url_for('profile') }}" class="{% if request.endpoint == 'profile' %}catalog-link{% endif %}">Профиль</a>
+        {% endif %}
+      {% else %}
+        <a href="{{ url_for('admin_home') }}">Управление магазином</a>
+      {% endif %}
+    </div>
+  </nav>
+
+  <main class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for cat, msg in messages %}
+          <div class="flash {{ cat }}">{{ msg }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+
+    {% if contacts and (contacts.phone or contacts.email or contacts.address or contacts.hours or contacts.extra or contacts.map_url or contacts.about_company) %}
+      <section style="background: #fff; border: 1px solid #e6e6e6; border-radius: 10px; padding: 20px 24px; margin-top: 36px;">
+        {% if contacts.about_company %}
+          <div style="margin-bottom: {% if contacts.phone or contacts.email or contacts.address or contacts.hours or contacts.extra or contacts.map_url %}20px; padding-bottom: 16px; border-bottom: 1px solid #eee{% else %}0{% endif %};">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; gap: 12px;">
+              <h2 style="font-size: 18px; margin: 0; color: #252525;">О компании</h2>
+              <a href="{{ url_for('about') }}" style="font-size: 13px;">Подробнее →</a>
+            </div>
+            <div style="font-size: 14px; color: #444; line-height: 1.5; max-height: 120px; overflow: hidden;">
+              {{ contacts.about_company | striptags | truncate(320) }}
+            </div>
+          </div>
+        {% endif %}
+
+        {% if contacts.phone or contacts.email or contacts.address or contacts.hours or contacts.extra or contacts.map_url %}
+          <h2 style="font-size: 18px; margin-bottom: 14px; color: #252525;">Контакты магазина</h2>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; font-size: 14px; color: #333;">
+            {% if contacts.phone %}
+              <div>
+                <div style="color: #777; font-size: 12px; margin-bottom: 2px;">Телефон</div>
+                <a href="tel:{{ contacts.phone }}" style="font-weight: 600;">{{ contacts.phone }}</a>
+              </div>
+            {% endif %}
+            {% if contacts.email %}
+              <div>
+                <div style="color: #777; font-size: 12px; margin-bottom: 2px;">Электронная почта</div>
+                <a href="mailto:{{ contacts.email }}" style="font-weight: 600;">{{ contacts.email }}</a>
+              </div>
+            {% endif %}
+            {% if contacts.address %}
+              <div>
+                <div style="color: #777; font-size: 12px; margin-bottom: 2px;">Адрес</div>
+                <div>{{ contacts.address }}</div>
+              </div>
+            {% endif %}
+            {% if contacts.hours %}
+              <div>
+                <div style="color: #777; font-size: 12px; margin-bottom: 2px;">Режим работы</div>
+                <div>{{ contacts.hours }}</div>
+              </div>
+            {% endif %}
+          </div>
+          {% if contacts.extra %}
+            <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid #eee; font-size: 14px; color: #555; white-space: pre-line;">{{ contacts.extra }}</div>
+          {% endif %}
+          {% if contacts.map_url %}
+            <div style="margin-top: 16px; border-radius: 8px; overflow: hidden; border: 1px solid #e6e6e6;">
+              <iframe src="{{ contacts.map_url }}" width="100%" height="320" frameborder="0" allowfullscreen="true" loading="lazy" style="display: block;"></iframe>
+            </div>
+          {% endif %}
+        {% endif %}
+      </section>
+    {% endif %}
+  </main>
+
+  <footer class="footer">
+    Мой магазин — демо-проект на Flask и SQLite
+  </footer>
+
+  <script>
+    (function() {
+      function updateHeaderCart(count) {
+        var navLink = document.getElementById('nav-cart-link');
+        if (!navLink) return;
+        navLink.textContent = count > 0 ? ('Корзина (' + count + ')') : 'Корзина';
+      }
+
+      function syncProductWidgets(pid, qty) {
+        var widgets = document.querySelectorAll('.cart-widget[data-pid="' + pid + '"]');
+        widgets.forEach(function(w) {
+          var addBtn = w.querySelector('.js-cart-add');
+          var activeBox = w.querySelector('.js-cart-active');
+          var qtyEl = w.querySelector('.js-cart-qty');
+          if (qty > 0) {
+            if (addBtn) addBtn.style.display = 'none';
+            if (activeBox) activeBox.style.display = 'flex';
+            if (qtyEl) qtyEl.textContent = qty;
+          } else {
+            if (addBtn) addBtn.style.display = '';
+            if (activeBox) activeBox.style.display = 'none';
+            if (qtyEl) qtyEl.textContent = '0';
+          }
+        });
+      }
+
+      function sendCartRequest(url, formData, pid) {
+        var scrollX = window.scrollX || window.pageXOffset;
+        var scrollY = window.scrollY || window.pageYOffset;
+
+        fetch(url, {
+          method: 'POST',
+          headers: { 'X-Requested-With': 'XMLHttpRequest' },
+          body: formData || new FormData()
+        })
+        .then(function(res) {
+          return res.json().then(function(data) {
+            return { status: res.status, data: data };
+          });
+        })
+        .then(function(resp) {
+          if (resp.data && resp.data.redirect) {
+            window.location.href = resp.data.redirect;
+            return;
+          }
+          if (resp.data && resp.data.ok) {
+            syncProductWidgets(pid, resp.data.qty);
+            updateHeaderCart(resp.data.cart_count);
+            window.scrollTo(scrollX, scrollY);
+          }
+        })
+        .catch(function() {
+          window.location.reload();
+        });
+      }
+
+      document.addEventListener('click', function(e) {
+        var addBtn = e.target.closest('.js-cart-add');
+        if (addBtn) {
+          e.preventDefault();
+          e.stopPropagation();
+          var widget = addBtn.closest('.cart-widget');
+          if (!widget) return;
+          var pid = widget.getAttribute('data-pid');
+          sendCartRequest(addBtn.getAttribute('data-url'), null, pid);
+          return;
+        }
+
+        var stepBtn = e.target.closest('.js-cart-step');
+        if (stepBtn) {
+          e.preventDefault();
+          e.stopPropagation();
+          var widget = stepBtn.closest('.cart-widget');
+          if (!widget) return;
+          var pid = widget.getAttribute('data-pid');
+          var qtyEl = widget.querySelector('.js-cart-qty');
+          var curQty = parseInt(qtyEl ? qtyEl.textContent : '1', 10) || 0;
+          var delta = parseInt(stepBtn.getAttribute('data-delta'), 10) || 0;
+          var nextQty = Math.max(0, curQty + delta);
+
+          var fd = new FormData();
+          fd.append('qty', nextQty);
+          sendCartRequest(widget.getAttribute('data-update-url'), fd, pid);
+          return;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
